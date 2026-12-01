@@ -4,7 +4,7 @@ const host = 'murderdroness.aternos.me';
 const port = 35188;
 const username = 'Drone';
 const auth = 'offline';
-const version = '1.20.4';
+const version = '1.21.4';
 
 let spinTimer = null;
 let reconnectTimer = null;
@@ -33,7 +33,7 @@ function cleanupBot() {
 
 function startBot() {
   cleanupBot();
-  console.log(`[connecting] ${host}:${port} as ${username}...`);
+  console.log(`[connecting] ${host}:${port} (${version}) as ${username}...`);
 
   const bot = mineflayer.createBot({
     host,
@@ -45,9 +45,13 @@ function startBot() {
 
   currentBot = bot;
 
-  bot.on('resourcePack', () => {
+  bot.on('resourcePack', (url, hash) => {
     console.log('[resourcePack] Accepting server resource pack...');
-    bot.acceptResourcePack();
+    setTimeout(() => {
+      try {
+        bot.acceptResourcePack();
+      } catch (e) {}
+    }, 500);
   });
 
   bot.on('login', () => {
