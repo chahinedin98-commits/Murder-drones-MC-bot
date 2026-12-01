@@ -11,7 +11,7 @@ const host = 'Murderdroness.aternos.me';
 const port = 35188;
 const username = 'Drone';
 const auth = 'offline';
-const version = '1.21.11';
+const version = '1.20.4';
 const ownerName = 'SD__C';
 
 let targetYaw = 0;
