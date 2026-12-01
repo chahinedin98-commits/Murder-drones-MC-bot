@@ -9,9 +9,9 @@ http.createServer((req, res) => {
 
 const host = 'Murderdroness.aternos.me';
 const port = 35188;
-const username = 'worker_drone';
+const username = 'Drone';
 const auth = 'offline';
-const version = '1.20.4';
+const version = '1.21.11';
 const ownerName = 'SD__C';
 
 let targetYaw = 0;
