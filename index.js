@@ -1,7 +1,7 @@
 const mineflayer = require('mineflayer');
 
-const host = 'murderdroness.aternos.me';
-const port = 35188;
+const host = 'MD98.aternos.me';
+const port = 43111;
 const username = 'Drone';
 const auth = 'offline';
 const version = '1.21.4';
