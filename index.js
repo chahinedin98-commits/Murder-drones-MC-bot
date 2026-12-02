@@ -1,4 +1,11 @@
+const http = require('http');
 const mineflayer = require('mineflayer');
+
+const webPort = process.env.PORT || 3000;
+http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Drone Bot is running');
+}).listen(webPort);
 
 const host = 'MD98.aternos.me';
 const port = 43111;
