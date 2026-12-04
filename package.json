@@ -1,11 +1,11 @@
 {
-  "name": "mc-bot",
+  "name": "mc-afk-bot",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "npm cache clean --force && node index.js"
   },
   "dependencies": {
-    "mineflayer": "^4.23.0"
+    "mineflayer": "latest"
   }
 }
