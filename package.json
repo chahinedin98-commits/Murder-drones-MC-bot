@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "rm -rf ~/.npm && node index.js"
+    "start": "node index.js"
   },
   "dependencies": {
-    "mineflayer": "^4.20.1"
+    "minecraft-protocol": "^1.48.0"
   }
 }
