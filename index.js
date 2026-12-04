@@ -1,64 +1,82 @@
-const mineflayer = require('mineflayer');
+const mc = require('minecraft-protocol');
 
 const botConfig = {
   host: 'murder-mc.mcsh.gg',
   port: 25565,
-  username: 'Drone',
-  hideErrors: true,
-  physicsEnabled: false
+  username: 'Drone'
 };
 
 const botPassword = 'Drone984';
-let spinInterval = null;
-let yaw = 0;
+let moveInterval = null;
+let reconnectTimeout = null;
+let isConnecting = false;
+let pos = { x: 0, y: 64, z: 0 };
+let angle = 0;
 
 function createBot() {
-  const bot = mineflayer.createBot(botConfig);
+  if (isConnecting) return;
+  isConnecting = true;
+  if (reconnectTimeout) clearTimeout(reconnectTimeout);
 
-  bot._client.on('add_resource_pack', (data) => {
-    bot._client.write('resource_pack_receive', { uuid: data.uuid, result: 1 });
+  const client = mc.createClient(botConfig);
+
+  client.on('add_resource_pack', (data) => {
+    client.write('resource_pack_receive', { uuid: data.uuid, result: 1 });
   });
 
-  bot.on('windowOpen', async () => {
-    setTimeout(async () => {
-      try {
-        bot._client.write('item_name', { itemName: botPassword });
-        await bot.clickWindow(2, 0, 0);
-      } catch (e) {}
-    }, 1000);
+  client.on('position', (packet) => {
+    pos.x = packet.x;
+    pos.y = packet.y;
+    pos.z = packet.z;
+    if (packet.teleportId !== undefined) {
+      client.write('teleport_confirm', { teleportId: packet.teleportId });
+    }
   });
 
-  bot.on('spawn', () => {
+  client.on('login', () => {
+    isConnecting = false;
     console.log('Bot joined the server');
-    if (spinInterval) clearInterval(spinInterval);
+    if (moveInterval) clearInterval(moveInterval);
 
     setTimeout(() => {
-      bot.chat(`/login ${botPassword}`);
-    }, 2000);
+      client.write('chat_command', { command: `login ${botPassword}` });
+    }, 2500);
 
     setTimeout(() => {
-      spinInterval = setInterval(() => {
-        if (!bot.entity) return;
-        yaw = (yaw + 0.5) % (Math.PI * 2);
-        bot.look(yaw, 0, true);
-        bot.swingArm();
-      }, 8000);
+      moveInterval = setInterval(() => {
+        angle += 0.5;
+        const nextX = pos.x + Math.cos(angle) * 0.3;
+        const nextZ = pos.z + Math.sin(angle) * 0.3;
+        client.write('position', {
+          x: nextX,
+          y: pos.y,
+          z: nextZ,
+          onGround: true
+        });
+      }, 1500);
     }, 4500);
   });
 
-  bot.on('kicked', (reason) => {
-    console.log('Bot kicked:', JSON.stringify(reason));
+  client.on('kick_disconnect', (packet) => {
+    console.log('Bot kicked:', JSON.stringify(packet.reason));
   });
 
-  bot.on('error', (err) => {
+  client.on('disconnect', (packet) => {
+    console.log('Bot kicked:', JSON.stringify(packet.reason));
+  });
+
+  client.on('error', (err) => {
+    isConnecting = false;
     console.log('Error:', err.message);
   });
 
-  bot.on('end', () => {
+  client.on('end', () => {
+    isConnecting = false;
     console.log('Disconnected, reconnecting in 15 seconds...');
-    if (spinInterval) clearInterval(spinInterval);
-    bot.removeAllListeners();
-    setTimeout(createBot, 15000);
+    if (moveInterval) clearInterval(moveInterval);
+    client.removeAllListeners();
+    if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    reconnectTimeout = setTimeout(createBot, 15000);
   });
 }
 
