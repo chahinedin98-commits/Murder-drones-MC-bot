@@ -1,102 +1,65 @@
-const http = require('http');
 const mineflayer = require('mineflayer');
 
-const webPort = process.env.PORT || 3000;
-http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Drone Bot is running');
-}).listen(webPort);
+const botConfig = {
+  host: 'murder-mc.mcsh.gg',
+  port: 25565,
+  username: 'Drone',
+  hideErrors: true,
+  physicsEnabled: false
+};
 
-const host = 'MD98.aternos.me';
-const port = 43111;
-const username = 'Drone';
-const auth = 'offline';
-const version = '1.21.4';
+const botPassword = 'Drone984';
+let spinInterval = null;
+let yaw = 0;
 
-let spinTimer = null;
-let reconnectTimer = null;
-let isShuttingDown = false;
-let currentBot = null;
+function createBot() {
+  const bot = mineflayer.createBot(botConfig);
 
-function scheduleReconnect(delayMs = 15000) {
-  if (isShuttingDown || reconnectTimer) return;
-  console.log(`[reconnect] Reconnecting in ${delayMs / 1000}s...`);
-  reconnectTimer = setTimeout(() => {
-    reconnectTimer = null;
-    startBot();
-  }, delayMs);
-}
-
-function cleanupBot() {
-  if (spinTimer) {
-    clearInterval(spinTimer);
-    spinTimer = null;
-  }
-  if (currentBot) {
-    currentBot.removeAllListeners();
-    currentBot = null;
-  }
-}
-
-function startBot() {
-  cleanupBot();
-  console.log(`[connecting] ${host}:${port} (${version}) as ${username}...`);
-
-  const bot = mineflayer.createBot({
-    host,
-    port,
-    username,
-    auth,
-    version,
+  bot._client.on('add_resource_pack', (data) => {
+    bot._client.write('resource_pack_receive', { uuid: data.uuid, result: 1 });
   });
 
-  currentBot = bot;
-
-  bot.on('resourcePack', (url, hash) => {
-    console.log('[resourcePack] Accepting server resource pack...');
-    setTimeout(() => {
+  bot.on('windowOpen', async () => {
+    setTimeout(async () => {
       try {
-        bot.acceptResourcePack();
+        bot._client.write('item_name', { itemName: botPassword });
+        await bot.clickWindow(2, 0, 0);
       } catch (e) {}
-    }, 500);
-  });
-
-  bot.on('login', () => {
-    console.log(`[connected] Logged in as ${username}`);
+    }, 1000);
   });
 
   bot.on('spawn', () => {
-    console.log(`[ready] Bot spawned and spinning!`);
+    console.log('Bot joined the server');
+    if (spinInterval) clearInterval(spinInterval);
 
-    if (spinTimer) clearInterval(spinTimer);
+    setTimeout(() => {
+      bot.chat(`/login ${botPassword}`);
+    }, 2000);
 
-    spinTimer = setInterval(() => {
-      if (!bot.entity) return;
-      const nextYaw = bot.entity.yaw + 0.15;
-      bot.look(nextYaw, 0, true);
-    }, 100);
+    setTimeout(() => {
+      spinInterval = setInterval(() => {
+        if (!bot.entity) return;
+        yaw = (yaw + 0.5) % (Math.PI * 2);
+        bot.look(yaw, 0, true);
+        bot.swingArm();
+      }, 8000);
+    }, 4500);
   });
 
   bot.on('kicked', (reason) => {
-    console.log('[kicked]', reason);
+    console.log('Bot kicked:', JSON.stringify(reason));
   });
 
   bot.on('error', (err) => {
-    console.log('[error]', err.message);
+    console.log('Error:', err.message);
   });
 
-  bot.on('end', (reason) => {
-    console.log(`[disconnected] ${reason}`);
-    cleanupBot();
-    scheduleReconnect(15000);
+  bot.on('end', () => {
+    console.log('Disconnected, reconnecting in 15 seconds...');
+    if (spinInterval) clearInterval(spinInterval);
+    bot.removeAllListeners();
+    setTimeout(createBot, 15000);
   });
 }
 
-process.on('SIGINT', () => {
-  isShuttingDown = true;
-  cleanupBot();
-  if (reconnectTimer) clearTimeout(reconnectTimer);
-  process.exit(0);
-});
-
-startBot();
+createBot();
