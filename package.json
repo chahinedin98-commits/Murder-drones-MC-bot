@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "npm cache clean --force && node index.js"
+    "start": "rm -rf ~/.npm && node index.js"
   },
   "dependencies": {
-    "mineflayer": "latest"
+    "mineflayer": "^4.20.1"
   }
 }
